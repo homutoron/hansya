@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>反射角チャレンジ</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f6fa;--card:#fff;--tx:#1d2433;--sub:#6b7488;--ac:#2f6fed;--line:#e0453a;--grid:#e3e7ef;--field:#fbfcff;--box:#13a36e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171f;--card:#1e2330;--tx:#e8ebf3;--sub:#98a1b5;--ac:#6b9bff;--line:#ff6b5f;--grid:#2c3345;--field:#181c27;--box:#3ddc97}}
+:root[data-theme="dark"]{--bg:#14171f;--card:#1e2330;--tx:#e8ebf3;--sub:#98a1b5;--ac:#6b9bff;--line:#ff6b5f;--grid:#2c3345;--field:#181c27;--box:#3ddc97}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;padding:12px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 10px}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px}
+canvas{width:100%;display:block;margin:0 auto;border-radius:8px;touch-action:none;background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:8px}
+.row:last-child{margin-bottom:0}
+label{font-size:14px;color:var(--sub);display:flex;align-items:center;gap:6px}
+input[type=number]{font-size:16px;padding:4px 6px;width:72px;border-radius:6px;border:1px solid var(--grid);background:var(--bg);color:var(--tx)}
+input[type=range]{width:140px}
+button,.btn{font-size:14px;padding:8px 12px;border-radius:8px;border:0;background:var(--ac);color:#fff;cursor:pointer;display:inline-block}
+button.g{background:var(--grid);color:var(--tx)}
+.st{min-width:36px;padding:8px 0;font-size:16px}
+.v{font-weight:bold;color:var(--tx);min-width:2ch;text-align:center}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.hint{font-size:13px;color:var(--sub);margin:8px 0 0;line-height:1.5}
+.it{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid);font-size:14px}.it span:first-child{flex:1}.sz{color:var(--sub);font-size:13px}
+#sn{font-size:16px;padding:6px;border-radius:6px;border:1px solid var(--grid);background:var(--bg);color:var(--tx);width:160px}
+</style></head><body><div class="wrap">
+<h1>反射角チャレンジ</h1>
+<div class="card">
+<canvas id="c" width="600" height="400"></canvas>
+<p class="hint">画像は Ctrl+V（Macは⌘+V）で貼り付けもできます。玉は矢印キーで微調整（Shiftで5刻み）。<br>青い玉＝発射位置（ドラッグ）／赤い丸＝発射角（ドラッグ）／緑の■＝範囲の辺・角・中央（「範囲を編集」オン時）。画像に合わせて範囲を動かしてください。</p>
+</div>
+<div class="card">
+<div class="row">
+<label class="btn">画像を読み込む<input id="file" type="file" accept="image/*" hidden></label>
+<button class="g" id="clr">画像を消す</button>
+<label>画像の濃さ <input id="op" type="range" min="10" max="100" value="100"></label>
+<label>表示サイズ <input id="zm" type="range" min="25" max="100" value="60"></label>
+</div>
+<div class="row">
+<label><input id="edit" type="checkbox" checked>範囲を編集</label>
+<label><input id="keep" type="checkbox" checked>画像を変えても範囲を保持</label>
+<span id="size" class="hint" style="margin:0"></span>
+<button class="g" id="rst">範囲をリセット</button>
+</div>
+<div class="row">
+<label>発射角
+<button class="g st" id="am">−</button><input id="ang" type="number" step="1"><button class="g st" id="ap">＋</button>°</label>
+</div>
+<div class="row">
+<label>線の数 <button class="g st" id="nm">−</button><span class="v" id="nv">6</span><button class="g st" id="np">＋</button>
+<input id="nr" type="range" min="1" max="30" value="6"></label>
+</div>
+<div class="row">
+<label>玉の大きさ <input id="bs" type="range" min="4" max="40" value="40"></label>
+<label><input id="show" type="checkbox" checked>線を表示</label>
+<label><input id="info" type="checkbox" checked>角度を表示</label>
+<button id="rnd">ランダム出題</button>
+</div>
+<p class="hint">ゲーム例：位置と角度を決めて「線を表示」を外し、友達に「どこに当たる？」と予想させてから答え合わせ。</p>
+</div>
+<div class="card"><div class="row"><input id="sn" type="text" placeholder="名前（空欄で自動）"><button id="sv">今の範囲を保存</button></div><div id="sl"></div></div>
+<div class="card tbl"><table><thead><tr><th>反射</th><th>当たる壁</th><th>入射角</th><th>反射後の向き</th><th>座標</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=600,H=400,img=null,box={l:0,t:0,r:600,b:400},ball={x:150,y:280},ang=null,N=6,drag=null,off=null;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const norm=a=>{a=((a%360)+360)%360;return a>180?a-360:a};
+const f1=v=>(Math.round(v*10)/10).toString();
+const AR=()=>Math.max(60,Math.min(W,H)*.22);
+const aimPt=()=>{const r=ang*Math.PI/180,R=AR();return{x:ball.x+Math.cos(r)*R,y:ball.y-Math.sin(r)*R}};
+const inBox=p=>p.x>=box.l&&p.x<=box.r&&p.y>=box.t&&p.y<=box.b;
+const resetBox=()=>{box={l:0,t:0,r:W,b:H}};
+function handles(){const{l,t,r,b}=box,mx=(l+r)/2,my=(t+b)/2;
+ return[['nw',l,t],['n',mx,t],['ne',r,t],['e',r,my],['se',r,b],['s',mx,b],['sw',l,b],['w',l,my],['c',mx,my]].map(a=>({id:a[0],x:a[1],y:a[2]}))}
+function sim(){
+  if(ang===null||!inBox(ball))return null;
+  const r=ang*Math.PI/180;let x=ball.x,y=ball.y,dx=Math.cos(r),dy=-Math.sin(r);
+  const pts=[{x,y}],hits=[];
+  for(let i=0;i<N;i++){
+    let t=1e9,w='';
+    if(dx>1e-9){t=(box.r-x)/dx;w='右'}else if(dx<-1e-9){t=(box.l-x)/dx;w='左'}
+    let ty=1e9,wy='';
+    if(dy>1e-9){ty=(box.b-y)/dy;wy='下'}else if(dy<-1e-9){ty=(box.t-y)/dy;wy='上'}
+    if(ty<t-1e-9){t=ty;w=wy}else if(Math.abs(ty-t)<1e-9&&wy)w+='・'+wy;
+    if(t>=1e9)break;
+    x+=dx*t;y+=dy*t;pts.push({x,y});
+    if(i==N-1)break;
+    const v=w.includes('左')||w.includes('右'),h=w.includes('上')||w.includes('下');
+    const inc=Math.atan2(Math.abs(v?dy:dx),Math.abs(v?dx:dy))*180/Math.PI;
+    if(v)dx=-dx;if(h)dy=-dy;
+    hits.push({w,inc:(h&&v)?0:inc,out:norm(Math.atan2(-dy,dx)*180/Math.PI),x,y});
+  }
+  return{pts,hits};
+}
+function draw(){
+  const k=W/cv.getBoundingClientRect().width||1,hs=9*k;
+  g.clearRect(0,0,W,H);
+  if(img){g.globalAlpha=$('op').value/100;g.drawImage(img,0,0,W,H);g.globalAlpha=1}
+  else{g.strokeStyle=css('--grid');g.lineWidth=1;
+    for(let i=0;i<=W;i+=50){g.beginPath();g.moveTo(i,0);g.lineTo(i,H);g.stroke()}
+    for(let j=0;j<=H;j+=50){g.beginPath();g.moveTo(0,j);g.lineTo(W,j);g.stroke()}}
+  g.strokeStyle=css('--box');g.lineWidth=3*k;g.strokeRect(box.l,box.t,box.r-box.l,box.b-box.t);
+  const s=sim();
+  if(s&&$('show').checked){
+    g.strokeStyle=css('--line');g.lineWidth=2.5*k;g.lineJoin='round';g.beginPath();
+    s.pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke();
+    s.hits.forEach((h,i)=>{
+      g.fillStyle=css('--line');g.beginPath();g.arc(h.x,h.y,4*k,0,7);g.fill();
+      if($('info').checked){
+        g.font='bold '+(13*k)+'px sans-serif';const txt=(i+1)+': '+f1(h.inc)+'°';
+        const tx=Math.min(Math.max(h.x+6*k,4),W-70*k),ty=Math.min(Math.max(h.y-8*k,16*k),H-6);
+        g.lineWidth=3*k;g.strokeStyle='rgba(255,255,255,.85)';g.strokeText(txt,tx,ty);
+        g.fillStyle='#111';g.fillText(txt,tx,ty);
+      }
+    });
+  }
+  // aim
+  if(ang!==null){const a=aimPt();g.strokeStyle=css('--ac');g.lineWidth=2*k;g.setLineDash([6*k,5*k]);
+  g.beginPath();g.moveTo(ball.x,ball.y);g.lineTo(a.x,a.y);g.stroke();g.setLineDash([]);
+  g.fillStyle=css('--line');g.beginPath();g.arc(a.x,a.y,10*k,0,7);g.fill();}
+  {const BR=+$('bs').value,e=BR*1.5;
+   [['#fff',4*k],[css('--ac'),1.8*k]].forEach(([c,w])=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(ball.x,ball.y,BR,0,7);
+    g.moveTo(ball.x-e,ball.y);g.lineTo(ball.x+e,ball.y);g.moveTo(ball.x,ball.y-e);g.lineTo(ball.x,ball.y+e);g.stroke()})}
+  if($('edit').checked){g.fillStyle=css('--box');g.strokeStyle='#fff';g.lineWidth=1.5*k;
+    handles().forEach(h=>{if(h.id=='c'){g.beginPath();g.arc(h.x,h.y,hs*.9,0,7);g.fill();g.stroke()}else{g.fillRect(h.x-hs,h.y-hs,hs*2,hs*2);g.strokeRect(h.x-hs,h.y-hs,hs*2,hs*2)}})}
+  $('size').textContent='範囲：幅 '+Math.round(box.r-box.l)+' × 高さ '+Math.round(box.b-box.t);
+  $('tb').innerHTML=!s?(ang===null?'<tr><td colspan="5">発射角が未設定です。画面をタップ/ドラッグするか、角度を入力してください</td></tr>':'<tr><td colspan="5">玉が範囲の外にあります</td></tr>'):s.hits.map((h,i)=>`<tr><td>${i+1}回目</td><td>${h.w}</td><td>${f1(h.inc)}°</td><td>${f1(h.out)}°</td><td>(${Math.round(h.x-box.l)}, ${Math.round(box.b-h.y)})</td></tr>`).join('')||'<tr><td colspan="5">反射なし（線は1本のみ）</td></tr>';
+}
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+const cl=(v,a,b)=>Math.min(Math.max(v,a),b);
+function setAng(v){ang=Math.round(v);$('ang').value=ang;draw()}
+function aimTo(p){setAng(Math.atan2(-(p.y-ball.y),p.x-ball.x)*180/Math.PI)}
+cv.addEventListener('pointerdown',e=>{
+  document.activeElement.blur();
+  const p=pos(e),tol=24*W/cv.getBoundingClientRect().width;cv.setPointerCapture(e.pointerId);
+  const d=(q)=>Math.hypot(p.x-q.x,p.y-q.y);
+  if(d(ball)<Math.max(tol,+$('bs').value*1.5))drag='ball';
+  else if(ang!==null&&d(aimPt())<tol)drag='aim';
+  else{
+    drag=null;
+    if($('edit').checked){let best=tol;handles().forEach(h=>{const dd=d(h);if(dd<best){best=dd;drag=h.id}});
+      if(drag=='c')off={x:p.x-(box.l+box.r)/2,y:p.y-(box.t+box.b)/2}}
+    if(!drag){drag='aim';aimTo(p)}
+  }
+  draw();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=pos(e),m=20;
+  if(drag=='ball'){ball={x:cl(p.x,0,W),y:cl(p.y,0,H)}}
+  else if(drag=='aim')aimTo(p);
+  else if(drag=='c'){const w=box.r-box.l,h=box.b-box.t;
+    const cx=cl(p.x-off.x,w/2,W-w/2),cy=cl(p.y-off.y,h/2,H-h/2);
+    box={l:cx-w/2,r:cx+w/2,t:cy-h/2,b:cy+h/2}}
+  else{
+    if(drag.includes('w'))box.l=cl(p.x,0,box.r-m);
+    if(drag.includes('e'))box.r=cl(p.x,box.l+m,W);
+    if(drag.includes('n'))box.t=cl(p.y,0,box.b-m);
+    if(drag.includes('s'))box.b=cl(p.y,box.t+m,H);
+  }
+  draw();
+});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('pointercancel',()=>drag=null);
+function setN(v){N=cl(Math.round(v),1,30);$('nv').textContent=N;$('nr').value=N;draw()}
+$('ang').oninput=e=>{ang=e.target.value===''?null:+e.target.value;draw()};
+$('am').onclick=()=>setAng(norm((ang||0)-1));$('ap').onclick=()=>setAng(norm((ang||0)+1));
+$('nm').onclick=()=>setN(N-1);$('np').onclick=()=>setN(N+1);$('nr').oninput=e=>setN(+e.target.value);
+['show','info','edit','op','bs'].forEach(id=>$(id).oninput=draw);
+$('rst').onclick=()=>{resetBox();draw()};
+function loadFile(f){
+  if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{
+    const ow=W,oh=H,keep=$('keep').checked,b0={...box},p0={...ball};
+    img=im;W=720;H=Math.round(720*im.height/im.width);cv.width=W;cv.height=H;
+    if(keep){const sx=W/ow,sy=H/oh;box={l:b0.l*sx,r:b0.r*sx,t:b0.t*sy,b:b0.b*sy};ball={x:p0.x*sx,y:p0.y*sy}}else{resetBox();ball={x:W/2,y:H/2}}
+    draw()};im.src=rd.result};
+  rd.readAsDataURL(f);
+}
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+addEventListener('paste',e=>{
+  const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
+  if(it){e.preventDefault();loadFile(it.getAsFile())}
+});
+$('clr').onclick=()=>{img=null;W=600;H=400;cv.width=W;cv.height=H;resetBox();ball={x:150,y:280};draw()};
+$('rnd').onclick=()=>{const w=box.r-box.l,h=box.b-box.t;
+  ball={x:box.l+w*(.1+Math.random()*.8),y:box.t+h*(.1+Math.random()*.8)};
+  let a=Math.round(Math.random()*358-179);if(!a)a=30;$('show').checked=false;setAng(a)};
+let saved=[];
+try{saved=JSON.parse(localStorage.getItem('rbox')||'[]')}catch(e){}
+const persist=()=>{try{localStorage.setItem('rbox',JSON.stringify(saved))}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderList(){$('sl').innerHTML=saved.length?saved.map((s,i)=>`<div class="it"><span>${esc(s.name)}</span><span class="sz">${Math.round((s.r-s.l)*W)}×${Math.round((s.b-s.t)*H)}</span><button class="g" data-a="load" data-i="${i}">呼び出し</button><button class="g" data-a="del" data-i="${i}">削除</button></div>`).join(''):'<p class="hint">まだ保存がありません。範囲を調整して「今の範囲を保存」を押してください。</p>'}
+$('sv').onclick=()=>{saved.push({name:$('sn').value.trim()||'範囲'+(saved.length+1),l:box.l/W,t:box.t/H,r:box.r/W,b:box.b/H});$('sn').value='';persist();renderList()};
+$('sl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,s=saved[i];
+ if(b.dataset.a=='load'){box={l:s.l*W,t:s.t*H,r:s.r*W,b:s.b*H};draw()}else{saved.splice(i,1);persist();renderList()}};
+renderList();
+cv.style.width='60%';
+$('zm').oninput=()=>{cv.style.width=$('zm').value+'%';draw()};
+addEventListener('keydown',e=>{
+  const a=document.activeElement;
+  if(a.tagName=='SELECT'||(a.tagName=='INPUT'&&/text|number|range/.test(a.type)))return;
+  const s=e.shiftKey?5:1,m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+  if(!m)return;e.preventDefault();ball={x:cl(ball.x+m[0],0,W),y:cl(ball.y+m[1],0,H)};draw();
+});
+matchMedia('(prefers-color-scheme:dark)').onchange=draw;
+addEventListener('resize',draw);
+draw();
+</script></body></html>
